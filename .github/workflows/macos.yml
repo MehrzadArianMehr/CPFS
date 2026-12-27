@@ -19,9 +19,9 @@ jobs:
           - arch: x86_64
             runner: macos-15-intel
           - arch: arm64
-            runner: macos-15
+            runner: macos-26
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,7 +34,30 @@ jobs:
         run: |
           test "$(uname -m)" = "${{ matrix.arch }}"
           xcrun swiftc --version
+          /usr/sbin/sharing -l -f json | wc -c
+          /usr/sbin/sharing -l | grep -E 'No share point records|List of Share Points' || true
       - name: Test rules, FSEvents and an isolated sharing(8) record
         env:
           PEYK_TEST_SHARING: ${{ runner.environment }}
         run: bash macOS/test.sh
+      - name: Compile app and build PKG and DMG
+        run: bash macOS/build.sh "${{ matrix.arch }}"
+      - name: Verify the two packages contain the same native app
+        run: bash macOS/verify.sh
+      - name: Check Persian and English views and QR decoding
+        run: bash macOS/test-ui.sh
+      - name: Install and launch the package on the ephemeral runner
+        if: runner.environment == 'github-hosted'
+        run: |
+          test ! -e /Applications/PeykShare.app
+          sudo -n /usr/sbin/installer -pkg macOS/dist/*.pkg -target /
+          /Applications/PeykShare.app/Contents/MacOS/PeykShare --self-test
+      - name: Upload native installers
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: PeykShare-macOS-${{ matrix.arch }}
+          if-no-files-found: error
+          path: |
+            macOS/dist/*.pkg
+            macOS/dist/*.dmg
+            macOS/dist/*.sha256

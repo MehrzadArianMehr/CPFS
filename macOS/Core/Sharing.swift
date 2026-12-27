@@ -32,6 +32,10 @@ struct Share: Identifiable, Equatable {
     }
 
     static func readList(_ data: Data) throws -> [Share] {
+        // On a fresh macOS installation sharing(8) can emit a plain-text sentinel even with -f json.
+        if String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) == "No share point records." {
+            return []
+        }
         guard let records = try? JSONSerialization.jsonObject(with: data) as? [String: [String: Any]] else {
             throw ShareProblem.unreadableList
         }

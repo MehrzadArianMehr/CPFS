@@ -65,6 +65,7 @@ enum Tests {
         try check(list.count == 1 && list[0].name == "Team" && list[0].id == "Existing", "record and SMB names")
         try check(list[0].guest && list[0].enabled && list[0].access.encrypted && !list[0].access.readOnly, "SMB flags")
         try check(try Share.readList(Data("{}".utf8)).isEmpty, "no shares")
+        try check(try Share.readList(Data("\nNo share point records.\n".utf8)).isEmpty, "fresh Mac with no shares")
         for input in ["", "[]", "{\"test\":{\"path\":\"/tmp\"}}", "unknown"] {
             try rejects(.unreadableList) { _ = try Share.readList(Data(input.utf8)) }
         }
@@ -149,7 +150,8 @@ enum Tests {
     }
 
     static func localIntegration() throws {
-        _ = try SystemTool.shares()
+        let initial = try SystemTool.shares()
+        print("Read the system sharing inventory (\(initial.count) records).")
         _ = try ServerSample.current()
         _ = Address.current()
         _ = MountedShare.current()
@@ -175,6 +177,7 @@ enum Tests {
         try rejects(.unsafeFolder) { _ = try LocalFolder.inspect(link) }
         try fm.removeItem(at: link)
         try folderEvents(url)
+        print("Verified argument quoting, folder identity and live FSEvents.")
         if ProcessInfo.processInfo.environment["PEYK_TEST_SHARING"] == "github-hosted" {
             try hostedShareLifecycle(folder)
         }

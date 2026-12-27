@@ -32,7 +32,18 @@ enum SystemTool {
     }
 
     static func shares() throws -> [Share] {
-        try Share.readList(run("/usr/sbin/sharing", ["-l", "-f", "json"]))
+        let data = try run("/usr/sbin/sharing", ["-l", "-f", "json"])
+        do {
+            return try Share.readList(data)
+        } catch {
+            // Some releases emit no JSON at all for zero records. Require explicit confirmation
+            // in the text listing, so malformed output never passes a write preflight as empty.
+            let listing = try run("/usr/sbin/sharing", ["-l"])
+            let lines = String(decoding: listing, as: UTF8.self).split(whereSeparator: \.isNewline)
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+            if lines.last == "No share point records.", !lines.contains(where: { $0.hasPrefix("path:") }) { return [] }
+            throw error
+        }
     }
 
     // Code is constant. Feed values through argv, never interpolate them into AppleScript.
