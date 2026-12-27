@@ -157,7 +157,7 @@ public static class Validators
             return new(ValidationError.Empty);
         }
 
-        if (!ShareNamePattern.IsMatch(name))
+        if (!ShareNamePattern.IsMatch(name) || name[name.Length - 1] == '.')
         {
             return new(name.Length > 80 ? ValidationError.TooLong : ValidationError.InvalidCharacters);
         }
@@ -189,6 +189,16 @@ public static class Validators
         if (path.Length <= 2)
         {
             return new(ValidationError.DriveRoot);
+        }
+
+        // Check the same path that Windows will use. Win32 collapses relative components
+        // and strips terminal dots and spaces, which could change the selected folder.
+        foreach (var part in path.Substring(3).Split('\\'))
+        {
+            if (part.Length == 0 || part[part.Length - 1] is '.' or ' ')
+            {
+                return new(ValidationError.InvalidCharacters);
+            }
         }
 
         foreach (var tree in protectedFolders?.Trees ?? Array.Empty<string>())
@@ -301,13 +311,13 @@ public static class Validators
 
     public static ValidationResult DriveLetter(string? input, IReadOnlyCollection<char> free)
     {
-        var text = (input ?? "").Trim().TrimEnd('\\').TrimEnd(':');
+        var text = (input ?? "").Trim();
         if (text.Length == 0)
         {
             return new(ValidationError.Empty);
         }
 
-        if (text.Length != 1 || !IsAsciiLetter(text[0]))
+        if (!IsAsciiLetter(text[0]) || text.Substring(1) is not ("" or ":" or @"\" or @":\"))
         {
             return new(ValidationError.InvalidCharacters);
         }
