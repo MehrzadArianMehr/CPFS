@@ -1,0 +1,34 @@
+name: Windows regression tests
+
+# The upstream workflow exercises system configuration on main. Keep the port's
+# compatibility check limited to building and running the managed test suite.
+on:
+  push:
+    branches: [macos]
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'Cpfs.sln'
+      - 'Directory.Build.props'
+      - 'global.json'
+      - '.github/workflows/windows-regression.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            tests
+      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet build Cpfs.sln --configuration Release
+      - run: dotnet test tests/Cpfs.Tests/Cpfs.Tests.csproj --configuration Release --no-build
