@@ -16,7 +16,7 @@
     <GenerateBindingRedirectsOutputType>false</GenerateBindingRedirectsOutputType>
     <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
     <DebugType>embedded</DebugType>
-    <!-- Version conflicts between dependencies (System.Text.Json 10.0.0.0 vs 10.0.0.12) are settled at run time by the
+    <!-- Version conflicts between dependencies (System.Text.Json 10.0.0.0 vs 10.0.0.16) are settled at run time by the
          resolver in Program, which matches by simple name; MSB3276 only suggests binding redirects. -->
     <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);MSB3276</MSBuildWarningsAsMessages>
   </PropertyGroup>
