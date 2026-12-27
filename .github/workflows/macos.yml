@@ -1,0 +1,40 @@
+name: macOS
+
+on:
+  push:
+    branches: [macos, main]
+    paths: ['macOS/**', '.github/workflows/macos.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    name: ${{ matrix.arch }} on macOS
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: macos-15-intel
+          - arch: arm64
+            runner: macos-15
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /macOS/
+            /LICENSE
+      - name: Confirm native architecture
+        run: |
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          xcrun swiftc --version
+      - name: Test rules, FSEvents and an isolated sharing(8) record
+        env:
+          PEYK_TEST_SHARING: ${{ runner.environment }}
+        run: bash macOS/test.sh
