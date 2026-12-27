@@ -1,7 +1,7 @@
 name: Windows regression tests
 
-# The upstream workflow exercises system configuration on main. Keep the port's
-# compatibility check limited to building and running the managed test suite.
+# The upstream workflow exercises system configuration on main. The port runs
+# the managed suite and a read-only startup check on the packaged Windows app.
 on:
   push:
     branches: [macos]
@@ -32,3 +32,13 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet build Cpfs.sln --configuration Release
       - run: dotnet test tests/Cpfs.Tests/Cpfs.Tests.csproj --configuration Release --no-build
+      - name: Check that the release executable loads its embedded libraries
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD 'src\Cpfs\bin\Release\net48\Cpfs.exe'
+          $out = Join-Path $env:RUNNER_TEMP 'cpfs-selftest.txt'
+          $p = Start-Process $exe -ArgumentList '--selftest' -NoNewWindow -Wait -PassThru -RedirectStandardOutput $out
+          if ($p.ExitCode -ne 0) { throw "Self-test exited with $($p.ExitCode)" }
+          if (-not (Select-String -Path $out -SimpleMatch -Quiet 'Update test hooks: absent')) {
+            throw 'Unexpected updater test hooks in release build'
+          }
